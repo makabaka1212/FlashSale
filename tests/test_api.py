@@ -1,12 +1,13 @@
 """Black-box checks for a running local instance, with fresh data on each run."""
+import atexit
 import json
 import os
 import unittest
 import uuid
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from http.client import HTTPConnection
+from threading import local
 
-BASE = 'http://127.0.0.1:18080'
+connections = local()
 
 
 def call(path, token=None, data=None, *, admin=False, method=None):
@@ -16,12 +17,12 @@ def call(path, token=None, data=None, *, admin=False, method=None):
     if admin:
         headers['X-Admin-Token'] = os.environ['ADMIN_TOKEN']
     body = None if data is None else json.dumps(data).encode()
-    req = Request(BASE + path, body, headers, method=method)
-    try:
-        response = urlopen(req, timeout=10)
-    except HTTPError as error:
-        response = error
-    with response:
+    if not hasattr(connections, 'http'):
+        connections.http = HTTPConnection('127.0.0.1', 18080, timeout=10)
+        atexit.register(connections.http.close)
+    http = connections.http
+    http.request(method or ('GET' if body is None else 'POST'), path, body, headers)
+    with http.getresponse() as response:
         return response.status, json.loads(response.read() or b'{}')
 
 
@@ -107,3 +108,17 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(call(f'/api/follow/{user}', token, {})[0], 200)
         self.assertIn(user, call('/api/follow', token)[1])
         self.assertEqual(call('/api/shops/top', token)[1][0]['shopId'], 1)
+
+    def test_time_window_and_access_control(self):
+        import time
+        buyer = account()
+        now = int(time.time() * 1000)
+        for mode in ['SYNC', 'ASYNC']:
+            for start, end in [(1, 2), (now + 60000, now + 120000)]:
+                data = dict(mode=mode, stock=1, startsAt=start, endsAt=end)
+                code, offer = call('/ops/offers', data=data, admin=True)
+                self.assertEqual(code, 201)
+                path = '/api/offers/' + offer['id']
+                self.assertEqual(call(path + '/claim', data={})[0], 401)
+                self.assertEqual(call(path + '/claim', buyer, {}), (409, {'error': 'CLOSED'}))
+                self.assertEqual(call(path + '/mine', buyer)[0], 404)
