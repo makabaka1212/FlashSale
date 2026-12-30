@@ -48,6 +48,16 @@ class OrderBook {
         return recordOrder(id, user, UUID.randomUUID().toString(), "CONFIRMED");
     }
 
+    // Redeliveries and operator cancellations serialize on the same offer row.
+    @Transactional
+    public Receipt settle(Job job, boolean cancel) {
+        lockOffer(job.offer());
+        var previous = find(job.offer(), job.user());
+        if (previous.isPresent()) return previous.get();
+        String status = cancel ? "CANCELLED" : decrement(job.offer()) ? "CONFIRMED" : "REJECTED";
+        return recordOrder(job.offer(), job.user(), job.order(), status);
+    }
+
     private boolean decrement(String id) {
         return db.update("UPDATE offer SET remaining=remaining-1 WHERE id=? AND remaining>0", id) == 1;
     }

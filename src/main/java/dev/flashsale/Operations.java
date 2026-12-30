@@ -12,13 +12,16 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/ops/offers")
 class Operations {
-    record Create(@Min(1) @Max(100000) int stock, @NotNull @Pattern(regexp = "SYNC") String mode,
+    record Create(@Min(1) @Max(100000) int stock, @NotNull @Pattern(regexp = "SYNC|ASYNC") String mode,
                   @Size(max = 80) String title, Long startsAt, Long endsAt) {}
 
     private final OrderBook orders;
     private final String token;
 
-    Operations(OrderBook orders, @Value("${flash.admin-token}") String token) {
+    private final Reservations reservations;
+
+    Operations(OrderBook orders, Reservations reservations, @Value("${flash.admin-token}") String token) {
+        this.reservations = reservations;
         this.orders = orders;
         this.token = token;
     }
@@ -37,13 +40,21 @@ class Operations {
         long start = input.startsAt() == null ? System.currentTimeMillis() : input.startsAt();
         long end = input.endsAt() == null ? start + 3600000L : input.endsAt();
         if (start < 0 || end <= start) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_WINDOW");
-        var offer = Offer.create(input.title() == null ? "Coffee voucher" : input.title(), input.stock(), start, end);
+        var offer = Offer.create(input.mode(), input.title() == null ? "Coffee voucher" : input.title(),
+                input.stock(), start, end);
         orders.add(offer);
+        if (input.mode().equals("ASYNC")) reservations.prepare(offer);
         return offer;
     }
 
-    @GetMapping("/{id}")
-    OrderBook.Report report(@PathVariable String id) {
-        return orders.report(id);
+    record Audit(int initial, int remaining, long confirmed, long buyers, int available, int pending) {}
+
+    @GetMapping("/{id:[as][0-9a-f]{32}}")
+    Audit report(@PathVariable String id) {
+        var snapshot = orders.report(id);
+        var counts = id.startsWith("a") ? reservations.inventory(id)
+                : new Reservations.Inventory(snapshot.remaining(), 0);
+        return new Audit(snapshot.initial(), snapshot.remaining(), snapshot.confirmed(), snapshot.buyers(),
+                counts.available(), counts.pending());
     }
 }

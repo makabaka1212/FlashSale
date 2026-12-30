@@ -58,3 +58,31 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(call('/ops/offers/' + offer['id'])[0], 403)
         stats = call('/ops/offers/' + offer['id'], admin=True)[1]
         self.assertEqual((stats['remaining'], stats['confirmed']), (0, 1))
+
+    def test_concurrent_claims_converge(self):
+        from concurrent.futures import ThreadPoolExecutor
+        import time
+        code, offer = call('/ops/offers', data={'stock': 9, 'mode': 'ASYNC'}, admin=True)
+        self.assertEqual(code, 201)
+        path = '/api/offers/' + offer['id']
+        with ThreadPoolExecutor(16) as pool:
+            tokens = list(pool.map(lambda _: account(), range(24)))
+            results = list(pool.map(lambda t: call(path + '/claim', t, {}), tokens * 3))
+        self.assertEqual({code for code, _ in results} - {200, 202, 409}, set())
+        winners = {t: r['orderId'] for t, (code, r) in zip(tokens * 3, results) if code != 409}
+        self.assertEqual(len(winners), 9)
+        self.assertEqual(len(set(winners.values())), 9)
+        for t, (code, result) in zip(tokens * 3, results):
+            if t in winners:
+                self.assertEqual(result['orderId'], winners[t])
+            else:
+                self.assertEqual(result['error'], 'SOLD_OUT')
+        for _ in range(100):
+            report = call('/ops/offers/' + offer['id'], admin=True)[1]
+            if report['pending'] == 0:
+                break
+            time.sleep(.1)
+        self.assertEqual((report['confirmed'], report['buyers'], report['pending']), (9, 9, 0))
+        self.assertEqual((report['remaining'], report['available']), (0, 0))
+        for t, order in winners.items():
+            self.assertEqual(call(path + '/mine', t)[1], {'orderId': order, 'status': 'CONFIRMED'})
