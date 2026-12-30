@@ -86,3 +86,24 @@ class ApiTest(unittest.TestCase):
         self.assertEqual((report['remaining'], report['available']), (0, 0))
         for t, order in winners.items():
             self.assertEqual(call(path + '/mine', t)[1], {'orderId': order, 'status': 'CONFIRMED'})
+
+        # An operator racing a successful commit cannot refund a confirmed coupon.
+        t, order = next(iter(winners.items()))
+        user = call('/api/me', t)[1]['userId']
+        cancel = f"/ops/offers/{offer['id']}/reservations/{user}/{order}/cancel"
+        self.assertEqual(call(cancel, data={}, admin=True), (200, {'orderId': order, 'status': 'CONFIRMED'}))
+        self.assertEqual(call('/ops/offers/' + offer['id'], admin=True)[1]['available'], 0)
+
+    def test_shops_and_social(self):
+        token = account()
+        self.assertEqual(call('/api/shops/1', token)[1]['name'], 'Maple Coffee')
+        self.assertEqual(call('/api/shops/1', token)[0], 200)
+        self.assertEqual(call('/api/shops/999', token)[0], 404)
+        peer = account()
+        user = call('/api/me', peer)[1]['userId']
+        for _ in range(2):
+            self.assertEqual(call('/api/shops/1/like', token, {})[0], 200)
+            self.assertEqual(call('/api/check-in', token, {})[1]['daysThisMonth'], 1)
+            self.assertEqual(call(f'/api/follow/{user}', token, {})[0], 200)
+        self.assertIn(user, call('/api/follow', token)[1])
+        self.assertEqual(call('/api/shops/top', token)[1][0]['shopId'], 1)

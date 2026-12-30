@@ -24,3 +24,14 @@ CREATE TABLE IF NOT EXISTS coupon_order (
     FOREIGN KEY (offer_id) REFERENCES offer(id),
     FOREIGN KEY (user_id) REFERENCES account(id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS shop (
+    id BIGINT PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    address VARCHAR(160) NOT NULL
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO shop(id,name,address) VALUES
+  (1,'Maple Coffee','18 Maple Road'),
+  (2,'Lake Bakery','11 Lake Street'),
+  (3,'Cedar Books','7 Cedar Lane');
