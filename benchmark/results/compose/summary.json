@@ -1,0 +1,178 @@
+[
+  {
+    "mode": "SYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "200": 256,
+      "409": 1792
+    },
+    "window_ms": 4006,
+    "qps": 511.2,
+    "p50_ms": 42,
+    "p99_ms": 198,
+    "observed_full_sale_ms": 1592,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  },
+  {
+    "mode": "ASYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "202": 256,
+      "409": 1792
+    },
+    "window_ms": 976,
+    "qps": 2098.4,
+    "p50_ms": 13,
+    "p99_ms": 52,
+    "observed_full_sale_ms": 2636,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  },
+  {
+    "mode": "ASYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "202": 256,
+      "409": 1792
+    },
+    "window_ms": 1108,
+    "qps": 1848.4,
+    "p50_ms": 14,
+    "p99_ms": 51,
+    "observed_full_sale_ms": 2474,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  },
+  {
+    "mode": "SYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "200": 256,
+      "409": 1792
+    },
+    "window_ms": 4150,
+    "qps": 493.5,
+    "p50_ms": 36,
+    "p99_ms": 361,
+    "observed_full_sale_ms": 2148,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  },
+  {
+    "mode": "SYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "200": 256,
+      "409": 1792
+    },
+    "window_ms": 3323,
+    "qps": 616.3,
+    "p50_ms": 34,
+    "p99_ms": 211,
+    "observed_full_sale_ms": 1511,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  },
+  {
+    "mode": "ASYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "202": 256,
+      "409": 1792
+    },
+    "window_ms": 713,
+    "qps": 2872.4,
+    "p50_ms": 9,
+    "p99_ms": 53,
+    "observed_full_sale_ms": 2087,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  },
+  {
+    "mode": "ASYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "202": 256,
+      "409": 1792
+    },
+    "window_ms": 781,
+    "qps": 2622.3,
+    "p50_ms": 10,
+    "p99_ms": 50,
+    "observed_full_sale_ms": 2272,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  },
+  {
+    "mode": "SYNC",
+    "threads": 32,
+    "samples": 2048,
+    "codes": {
+      "200": 256,
+      "409": 1792
+    },
+    "window_ms": 3628,
+    "qps": 564.5,
+    "p50_ms": 36,
+    "p99_ms": 240,
+    "observed_full_sale_ms": 1608,
+    "audit": {
+      "initial": 256,
+      "remaining": 0,
+      "confirmed": 256,
+      "buyers": 256,
+      "available": 0,
+      "pending": 0
+    }
+  }
+]
