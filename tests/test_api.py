@@ -41,3 +41,20 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(call('/api/auth/logout', token, {})[0], 204)
         self.assertEqual(call('/api/me', token)[0], 401)
         self.assertEqual(call('/api/me', 'malformed')[0], 401)
+
+    def test_last_coupon_and_duplicate_requests(self):
+        from concurrent.futures import ThreadPoolExecutor
+        code, offer = call('/ops/offers', data={'stock': 1, 'mode': 'SYNC'}, admin=True)
+        self.assertEqual(code, 201)
+        path = '/api/offers/' + offer['id']
+        buyer, other = account(), account()
+        with ThreadPoolExecutor(12) as pool:
+            results = list(pool.map(lambda _: call(path + '/claim', buyer, {}), range(24)))
+        self.assertEqual({code for code, _ in results}, {200})
+        self.assertEqual(len({r['orderId'] for _, r in results}), 1)
+        self.assertEqual(call(path + '/mine', buyer)[1]['status'], 'CONFIRMED')
+        self.assertEqual(call(path + '/mine', other)[0], 404)
+        self.assertEqual(call(path + '/claim', other, {})[0], 409)
+        self.assertEqual(call('/ops/offers/' + offer['id'])[0], 403)
+        stats = call('/ops/offers/' + offer['id'], admin=True)[1]
+        self.assertEqual((stats['remaining'], stats['confirmed']), (0, 1))
