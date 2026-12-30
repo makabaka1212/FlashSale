@@ -47,6 +47,17 @@ class Operations {
         return offer;
     }
 
+    @PostMapping("/{id:a[0-9a-f]{32}}/reservations/{user}/{order}/cancel")
+    Receipt cancel(@PathVariable String id, @PathVariable long user, @PathVariable String order) {
+        Receipt current = reservations.find(id, user);
+        if (current == null || !current.orderId().equals(order)) throw OrderBook.missing();
+        if (!current.status().equals("PENDING")) return current;
+        Job job = new Job(id, user, order);
+        Receipt terminal = orders.settle(job, true);
+        reservations.finish(job, terminal);
+        return terminal;
+    }
+
     record Audit(int initial, int remaining, long confirmed, long buyers, int available, int pending) {}
 
     @GetMapping("/{id:[as][0-9a-f]{32}}")
