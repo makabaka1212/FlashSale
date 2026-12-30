@@ -1,0 +1,36 @@
+server:
+  port: 18080
+  error:
+    include-message: never
+spring:
+  application.name: flashsale
+  datasource:
+    url: jdbc:mysql://${DB_ADDRESS:127.0.0.1:13306}/flashsale?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    username: flash
+    password: ${DB_PASSWORD:demo-mysql}
+    hikari.maximum-pool-size: 16
+  sql.init.mode: always
+  data.redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:16379}
+    timeout: 2s
+  rabbitmq:
+    host: ${MQ_HOST:127.0.0.1}
+    port: ${MQ_PORT:15672}
+    username: flash
+    password: ${MQ_PASSWORD:demo-rabbit}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template.mandatory: true
+    listener.simple:
+      acknowledge-mode: manual
+      prefetch: 16
+      concurrency: 4
+management:
+  endpoints.web.exposure.include: health,prometheus
+  metrics.distribution.percentiles-histogram.http.server.requests: true
+mybatis-plus:
+  global-config.banner: false
+flash:
+  jwt-secret: ${JWT_SECRET:}
+  admin-token: ${ADMIN_TOKEN:}

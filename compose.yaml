@@ -1,0 +1,60 @@
+name: flashsale
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: flashsale
+      MYSQL_USER: flash
+      MYSQL_PASSWORD: ${DB_PASSWORD:-demo-mysql}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports: ["127.0.0.1:13306:3306"]
+    volumes: ["mysql-data:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u flash -p$$MYSQL_PASSWORD flashsale -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:16379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  rabbit:
+    image: rabbitmq:4.1-alpine
+    hostname: flash-rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: flash
+      RABBITMQ_DEFAULT_PASS: ${MQ_PASSWORD:-demo-rabbit}
+    ports: ["127.0.0.1:15672:5672"]
+    volumes: ["rabbit-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  app:
+    build: .
+    environment:
+      DB_ADDRESS: mysql:3306
+      DB_PASSWORD: ${DB_PASSWORD:-demo-mysql}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MQ_HOST: rabbit
+      MQ_PORT: 5672
+      MQ_PASSWORD: ${MQ_PASSWORD:-demo-rabbit}
+      JWT_SECRET: ${JWT_SECRET:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    ports: ["127.0.0.1:18080:18080"]
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+volumes:
+  mysql-data:
+  redis-data:
+  rabbit-data:

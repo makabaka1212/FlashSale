@@ -1,0 +1,13 @@
+target/
+.local/
+.idea/
+*.iml
+.vscode/
+.env
+.env.*
+!.env.example
+*.log
+*.jtl
+benchmark/runs/
+.DS_Store
+__pycache__/
